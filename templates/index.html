@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f8fafc">
+  <title>RFID Access Control</title>
+
+  <!-- LOCAL FontAwesome -->
+  <link rel="stylesheet" href="/static/css/all.min.css">
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <main>
+
+    <!-- ========== FLOATING HEADER ========== -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="brand-text">
+          <h1>RFID Access Control</h1>
+          <p class="brand-sub">IoT Door Lock Management</p>
+        </div>
+      </div>
+      <div class="live-badge">
+        <span class="dot"></span>
+        <span>Live</span>
+      </div>
+    </header>
+
+    <!-- ========== DASHBOARD TAB ========== -->
+    <section id="tab-dashboard" class="tab-panel active">
+
+      <!-- LIVE STATUS PANEL -->
+      <div id="liveStatus" class="live-status idle">
+        <div class="live-status-icon">
+          <i class="fa-solid fa-satellite-dish"></i>
+        </div>
+        <div class="live-status-body">
+          <div class="live-status-title" id="liveStatusTitle">Waiting for scan…</div>
+          <div class="live-status-meta" id="liveStatusMeta">No card scanned yet</div>
+        </div>
+        <div class="live-status-time" id="liveStatusTime"></div>
+      </div>
+
+      <!-- STAT CARDS -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Users</div>
+          <div class="stat-value" id="statTotalUsers">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Users</div>
+          <div class="stat-value green" id="statActiveUsers">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Granted Today</div>
+          <div class="stat-value green" id="statGranted">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Denied Today</div>
+          <div class="stat-value red" id="statDenied">—</div>
+        </div>
+      </div>
+
+      <!-- RECENT ACTIVITY -->
+      <div class="card">
+        <h2><i class="fa-solid fa-clock-rotate-left"></i> Recent Activity</h2>
+        <div id="recentActivity" class="activity-list">
+          <p class="empty">No activity yet. Scan a card to get started.</p>
+        </div>
+      </div>
+
+      <!-- SYSTEM CONTROLS / RESET -->
+      <div class="card danger-zone">
+        <h2><i class="fa-solid fa-triangle-exclamation"></i> System Controls</h2>
+        <p class="hint">
+          These actions are <strong>permanent</strong>. Use before a fresh demo
+          or when re-running tests from a clean slate.
+        </p>
+        <div class="button-row">
+          <button class="btn btn-warning" id="btnClearLogs">
+            <i class="fa-solid fa-broom"></i> Clear Logs
+          </button>
+          <button class="btn btn-warning" id="btnClearUsers">
+            <i class="fa-solid fa-user-slash"></i> Clear Users
+          </button>
+          <button class="btn btn-danger" id="btnClearAll">
+            <i class="fa-solid fa-rotate-left"></i> Factory Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== USERS TAB ========== -->
+    <section id="tab-users" class="tab-panel">
+      <div class="card">
+        <h2><i class="fa-solid fa-user-plus"></i> Register New Card</h2>
+        <p class="hint">
+          Scan a card on the RFID reader first — the UID appears in the
+          STM32 Serial Monitor. Paste it below.
+        </p>
+        <form id="addUserForm" class="form-row">
+          <input type="text" id="inputUid" placeholder="UID (e.g. A1B2C3D4)"
+                 required maxlength="32" autocomplete="off">
+          <input type="text" id="inputName" placeholder="Name (e.g. John Doe)"
+                 required maxlength="64" autocomplete="off">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> Register
+          </button>
+        </form>
+        <div id="recentUnknown" class="chips-container"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-users"></i> Registered Users</h2>
+          <input type="text" id="userSearch" class="search-input"
+                 placeholder="Search name or UID…">
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>UID</th><th>Name</th><th>Status</th>
+                <th>Last Access</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr><td colspan="5" class="empty">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== LOGS TAB ========== -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-clock-rotate-left"></i> Access Logs</h2>
+          <div class="filter-group">
+            <select id="logFilter" class="search-input">
+              <option value="all">All results</option>
+              <option value="GRANTED">Granted only</option>
+              <option value="DENIED">Denied only</option>
+            </select>
+            <input type="text" id="logSearch" class="search-input"
+                   placeholder="Search UID or name…">
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th><th>UID</th><th>Name</th>
+                <th>Time</th><th>Result</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody">
+              <tr><td colspan="5" class="empty">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========== FLOATING BOTTOM NAV ========== -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-tab="dashboard">
+      <i class="fa-solid fa-gauge-high"></i>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-item" data-tab="users">
+      <i class="fa-solid fa-users"></i>
+      <span>Users</span>
+    </button>
+    <button class="nav-item" data-tab="logs">
+      <i class="fa-solid fa-clock-rotate-left"></i>
+      <span>Logs</span>
+    </button>
+  </nav>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="confirmTitle">Confirm</h3>
+      <p id="confirmMessage"></p>
+      <div class="modal-actions">
+        <button class="btn" id="confirmCancel">Cancel</button>
+        <button class="btn btn-danger" id="confirmOk">
+          <i class="fa-solid fa-triangle-exclamation"></i> Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Logic -->
+  <script src="/static/app.js"></script>
+</body>
+</html>
